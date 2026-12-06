@@ -19,4 +19,28 @@ npm-debug.log*
 Thumbs.db
 
 # IDE
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# IDE
 .vscode/
+.idea/
+
+# Temporary files
+*.tmp
