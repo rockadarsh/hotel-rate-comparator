@@ -29,8 +29,10 @@ function App() {
     setHotels([])
 
     try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
       const response = await fetch(
-        'http://localhost:5000/compare-hotels',
+        `${apiUrl}/compare-hotels`,
         {
           method: 'POST',
           headers: {
@@ -127,7 +129,6 @@ function App() {
           <section className="results-section">
             <h2>Hotel Price Comparison</h2>
 
-            {/* Price sorting dropdown */}
             <div className="sort-container">
               <label htmlFor="sortOrder">Sort by price:</label>
 

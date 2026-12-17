@@ -1,22 +1,23 @@
 
 import { Router } from "express";
 import type { Request, Response } from "express";
+
 const router = Router();
 
-interface Hotel {
+export interface Hotel {
   hotelId: string;
   name: string;
   price: number;
 }
 
-// Sample hotel data from Supplier A
+// Supplier A hotel data
 const supplierAHotels: Hotel[] = [
   { hotelId: "H101", name: "Taj Hotel", price: 4500 },
   { hotelId: "H102", name: "Radisson Blu", price: 6000 },
   { hotelId: "H103", name: "Hotel Grand", price: 3500 },
 ];
 
-// Sample hotel data from Supplier B
+// Supplier B hotel data
 const supplierBHotels: Hotel[] = [
   { hotelId: "H101", name: "Taj Hotel", price: 4200 },
   { hotelId: "H102", name: "Radisson Blu", price: 6500 },
@@ -26,65 +27,64 @@ const supplierBHotels: Hotel[] = [
 const wait = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+// Reusable supplier function
+export async function getSupplierHotels(
+  supplier: "A" | "B",
+  scenario = "normal",
+  delayMs = 0
+): Promise<Hotel[]> {
+  if (scenario === "error") {
+    throw new Error(`Supplier ${supplier} server error`);
+  }
+
+  if (scenario === "empty") {
+    return [];
+  }
+
+  if (scenario === "timeout") {
+    await wait(7000);
+  } else if (delayMs > 0) {
+    await wait(Math.min(Math.max(delayMs, 0), 10000));
+  }
+
+  return supplier === "A" ? supplierAHotels : supplierBHotels;
+}
+
+// Supplier API handler
 async function handleSupplierRequest(
   req: Request,
   res: Response,
-  supplierName: string,
-  hotels: Hotel[]
+  supplier: "A" | "B"
 ) {
   try {
     const scenario = String(req.query.scenario || "normal");
+    const delayMs = Number(req.query.delayMs) || 0;
 
-    // Simulate different supplier behaviors
-    if (scenario === "error") {
-      return res.status(500).json({
-        error: `${supplierName} server error`,
-      });
-    }
-
-    if (scenario === "empty") {
-      return res.json([]);
-    }
-
-    if (scenario === "timeout") {
-      await wait(7000);
-    } else {
-      const delayMs = Math.min(
-        Math.max(Number(req.query.delayMs) || 0, 0),
-        10000
-      );
-
-      if (delayMs > 0) {
-        await wait(delayMs);
-      }
-    }
+    const hotels = await getSupplierHotels(
+      supplier,
+      scenario,
+      delayMs
+    );
 
     return res.json(hotels);
-  } catch {
+  } catch (error) {
     return res.status(500).json({
-      error: `${supplierName} failed unexpectedly`,
+      error:
+        error instanceof Error
+          ? error.message
+          : `Supplier ${supplier} failed unexpectedly`,
     });
   }
 }
 
 // Supplier A API
-router.get("/supplierA/hotels", (req, res) => {
-  return handleSupplierRequest(
-    req,
-    res,
-    "Supplier A",
-    supplierAHotels
-  );
-});
+router.get("/supplierA/hotels", (req, res) =>
+  handleSupplierRequest(req, res, "A")
+);
 
 // Supplier B API
-router.get("/supplierB/hotels", (req, res) => {
-  return handleSupplierRequest(
-    req,
-    res,
-    "Supplier B",
-    supplierBHotels
-  );
-});
+router.get("/supplierB/hotels", (req, res) =>
+  handleSupplierRequest(req, res, "B")
+);
 
 export default router;
